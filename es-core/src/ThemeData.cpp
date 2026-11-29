@@ -45,7 +45,11 @@ std::map<std::string, std::string> ThemeData::sBaseClasses {
 std::map<std::string, std::map<std::string, ThemeData::ElementPropertyType>> ThemeData::sElementMap {
 
 	{ "splash", {		
-		{ "backgroundColor", COLOR } } },
+		{ "backgroundColor", COLOR },
+		// Canica: the game's capture at its own size, in a frame of these colours when it fits the background's room
+		{ "exactImage", BOOLEAN },
+		{ "frameColor", COLOR },
+		{ "frameBorderColor", COLOR } } },
 
 	{ "control", { // Using "control" in themes.xml does create a new object. it does not change the original type of the control when overriding common properties for multiple elements
 		{ "pos", NORMALIZED_PAIR },

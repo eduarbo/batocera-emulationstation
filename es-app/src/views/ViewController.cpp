@@ -740,8 +740,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 	GuiComponent::isLaunchTransitionRunning = true;
 	canicaTiming("launch: pressed, fade starts");
 
-	if (!Settings::getInstance()->getBool("HideWindow"))
-		mWindow->setCustomSplashScreen(game->getImagePath(), game->getName(), game);
+	// Canica: the launch screen shows the game also when the menu hides its window (see FileData::launchGame)
+	mWindow->setCustomSplashScreen(game->getImagePath(), game->getName(), game);
 
 	std::string transition_style = Settings::GameTransitionStyle();
 	auto system = game->getSourceFileData()->getSystem();

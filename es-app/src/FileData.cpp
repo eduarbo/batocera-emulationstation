@@ -798,8 +798,10 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	bool hideWindow = Settings::getInstance()->getBool("HideWindow");
 	ProcessStartInfo process(command);
 	process.window = hideWindow ? NULL : window;
-	if (process.window != nullptr)
-		process.window->renderSplashScreen();
+	// Canica: the game's screen while it opens, also when the menu hides its window for the game. The
+	// screen keeps this picture while the launcher fills its bar, until the emulator draws its own.
+	if (window != nullptr)
+		window->renderSplashScreen();
 
 	if (FILE* busy = fopen(menuBusy, "w"))
 		fclose(busy);

@@ -113,7 +113,18 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 	if (backGroundImageTheme)
 		mBackground.applyTheme(theme, "splash", "background", ThemeFlags::ALL ^ (ThemeFlags::PATH));
 
-	if (ResourceManager::getInstance()->fileExists(imagePath))
+	auto splashTheme = theme->getElement("splash", "splash", "splash");
+	mExactImage = !fullScreenBackGround && splashTheme && splashTheme->has("exactImage") && splashTheme->get<bool>("exactImage");
+	if (mExactImage)
+	{
+		if (splashTheme->has("frameColor"))
+			mFrameColor = splashTheme->get<unsigned int>("frameColor");
+		if (splashTheme->has("frameBorderColor"))
+			mFrameBorderColor = splashTheme->get<unsigned int>("frameBorderColor");
+		if (ResourceManager::getInstance()->fileExists(imagePath))
+			placeExactImage(imagePath, backGroundImageTheme);
+	}
+	else if (ResourceManager::getInstance()->fileExists(imagePath))
 	{
 		auto maxSize = mBackground.getMaxSizeInfo();
 		mTexture = TextureResource::get(imagePath, false, linearSmooth, true, false, false, &maxSize);
@@ -235,6 +246,65 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 	SDL_GL_SetSwapInterval(0);
 }
 
+// A capture scaled by any other factor smears its scanlines and filters: it is shown at its own size, or
+// at exactly a half (a third...) when it is larger than the screen, averaging the pixels it drops. It is
+// framed at the centre the theme gives the background when it fits the room of the background's maxSize;
+// otherwise it is centred on the screen without a frame.
+void Splash::placeExactImage(const std::string& path, const ThemeData::ThemeElement* theme)
+{
+	const float sw = Renderer::getScreenWidth();
+	const float sh = Renderer::getScreenHeight();
+
+	Vector2f centre(sw / 2.0f, sh / 2.0f);
+	Vector2f room(sw, sh);
+	if (theme != nullptr && theme->has("pos"))
+	{
+		auto pos = theme->get<Vector2f>("pos");
+		centre = Vector2f(pos.x() * sw, pos.y() * sh);
+	}
+	if (theme != nullptr && theme->has("maxSize"))
+	{
+		auto size = theme->get<Vector2f>("maxSize");
+		room = Vector2f(size.x() * sw, size.y() * sh);
+	}
+
+	mTexture = TextureResource::get(path, false, false, true, false, false, nullptr);
+	if (mTexture == nullptr)
+		return;
+
+	const Vector2i size = mTexture->getSize();
+	if (size.x() <= 0 || size.y() <= 0)
+		return;
+
+	int divisor = 1;
+	while (size.x() > sw * divisor || size.y() > sh * divisor)
+		divisor++;
+	if (divisor > 1)
+		mTexture = TextureResource::get(path, false, true, true, false, false, nullptr);
+
+	const float w = (float)(size.x() / divisor);
+	const float h = (float)(size.y() / divisor);
+	mFramed = w <= room.x() && h <= room.y();
+	if (!mFramed)
+		centre = Vector2f(sw / 2.0f, sh / 2.0f);
+
+	const float x = Math::round(centre.x() - w / 2.0f);
+	const float y = Math::round(centre.y() - h / 2.0f);
+	mBackground.setImage(mTexture);
+	mBackground.setOrigin(0, 0);
+	mBackground.setRoundCorners(0);
+	mBackground.setResize(w, h);
+	mBackground.setPosition(x, y);
+
+	const float pad = Math::round(6.0f * sh / 480.0f);
+	mFrame[0] = x - pad;
+	mFrame[1] = y - pad;
+	mFrame[2] = w + pad * 2;
+	mFrame[3] = h + pad * 2;
+
+	ResourceManager::getInstance()->removeReloadable(mTexture);
+}
+
 Splash::~Splash()
 {
 	Renderer::setSwapInterval();
@@ -270,6 +340,15 @@ void Splash::render(float opacity, bool swapBuffers)
 	for (auto extra : mExtras)
 		if (extra->getZIndex() < 5)
 			extra->render(trans);
+
+	if (mFramed)
+	{
+		// The frame's border, then its fill one pixel inside
+		auto faded = [alpha](unsigned int color) { return (color & 0xFFFFFF00) | (((color & 0xFF) * alpha) / 255); };
+		const float radius = Math::round(10.0f * Renderer::getScreenHeight() / 480.0f);
+		Renderer::drawRoundRect(mFrame[0], mFrame[1], mFrame[2], mFrame[3], radius, faded(mFrameBorderColor));
+		Renderer::drawRoundRect(mFrame[0] + 1, mFrame[1] + 1, mFrame[2] - 2, mFrame[3] - 2, radius - 1, faded(mFrameColor));
+	}
 
 	mBackground.setOpacity(alpha);
 	mBackground.render(trans);

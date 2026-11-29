@@ -3,6 +3,7 @@
 #include <string>
 #include "components/ImageComponent.h"
 #include "components/TextComponent.h"
+#include "ThemeData.h"
 
 class Window;
 class TextureResource;
@@ -36,6 +37,14 @@ private:
 	float			mRoundCorners;
 
 	std::shared_ptr<TextureResource> mTexture;
+
+	// Canica: the capture pixel for pixel, framed when it fits the room the theme gives the background
+	void placeExactImage(const std::string& path, const ThemeData::ThemeElement* theme);
+	bool			mExactImage = false;
+	bool			mFramed = false;
+	float			mFrame[4] = { 0, 0, 0, 0 };
+	unsigned int	mFrameColor = 0x000000FF;
+	unsigned int	mFrameBorderColor = 0x000000FF;
 
 	std::vector<GuiComponent*> mExtras;
 } ;
