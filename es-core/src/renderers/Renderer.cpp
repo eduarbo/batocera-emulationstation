@@ -1199,6 +1199,19 @@ namespace Renderer
 		return true;
 	}
 
+	void showNow()
+	{
+		using namespace FrameCache;
+
+		if (!recording)
+			return;
+
+		sendNow();
+		shownValid = false;
+		currentFrame++;
+		Instance()->swapBuffers();
+	}
+
 	void invalidateFrame()
 	{
 		FrameCache::shownValid = false;

@@ -1272,9 +1272,7 @@ std::string Window::getCustomSplashScreenImage() {
 
 void Window::setCustomSplashScreen(std::string imagePath, std::string customText, IBindable* bindable)
 {
-	if (Settings::getInstance()->getBool("HideWindow"))
-		return;
-
+	// Canica: also when the menu hides its window for the game, the launch screen shows while it opens
 	if (!Utils::FileSystem::exists(imagePath))
 		mSplash = std::make_shared<Splash>(this, getCustomSplashScreenImage(), false, bindable);
 	else

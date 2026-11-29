@@ -14,6 +14,7 @@
 #include "SystemData.h"
 #include "VolumeControl.h"
 #include "Window.h"
+#include "renderers/Renderer.h"
 #include "views/UIModeController.h"
 #include <assert.h>
 #include "SystemConf.h"
@@ -799,9 +800,17 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 	ProcessStartInfo process(command);
 	process.window = hideWindow ? NULL : window;
 	// Canica: the game's screen while it opens, also when the menu hides its window for the game. The
-	// screen keeps this picture while the launcher fills its bar, until the emulator draws its own.
+	// screen keeps this picture while the launcher fills its bar, until the emulator draws its own. A
+	// launch runs inside a frame the renderer keeps, so the picture is shown at once, and twice: both
+	// pages of the display hold it, whichever one is on show once the menu has let go of it.
 	if (window != nullptr)
-		window->renderSplashScreen();
+	{
+		for (int page = 0; page < 2; page++)
+		{
+			window->renderSplashScreen();
+			Renderer::showNow();
+		}
+	}
 
 	if (FILE* busy = fopen(menuBusy, "w"))
 		fclose(busy);

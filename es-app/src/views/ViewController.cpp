@@ -787,6 +787,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 			if (doLaunchGame(game, options))
 			{
 				GuiComponent::isLaunchTransitionRunning = false;
+				// The launch screen served its game: what loads next draws its own
+				mWindow->closeSplashScreen();
 
 				Window* w = mWindow;
 				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });
@@ -807,6 +809,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 			if (doLaunchGame(game, options))
 			{
 				GuiComponent::isLaunchTransitionRunning = false;
+				// The launch screen served its game: what loads next draws its own
+				mWindow->closeSplashScreen();
 
 				Window* w = mWindow;
 				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });
@@ -826,6 +830,8 @@ void ViewController::launch(FileData* game, LaunchGameOptions options, Vector3f 
 			if (doLaunchGame(game, options))
 			{
 				GuiComponent::isLaunchTransitionRunning = false;
+				// The launch screen served its game: what loads next draws its own
+				mWindow->closeSplashScreen();
 
 				Window* w = mWindow;
 				mWindow->postToUiThread([w]() { reloadAllGames(w, false); });

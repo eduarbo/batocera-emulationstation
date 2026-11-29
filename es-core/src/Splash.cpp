@@ -1,4 +1,5 @@
 #include "Splash.h"
+#include "ImageIO.h"
 #include "ThemeData.h"
 #include "Window.h"
 #include "resources/TextureResource.h"
@@ -268,22 +269,24 @@ void Splash::placeExactImage(const std::string& path, const ThemeData::ThemeElem
 		room = Vector2f(size.x() * sw, size.y() * sh);
 	}
 
-	mTexture = TextureResource::get(path, false, false, true, false, false, nullptr);
+	// The file's own size: textures larger than the screen are made smaller as they load
+	unsigned int width = 0, height = 0;
+	if (!ImageIO::loadImageSize(path, &width, &height) || width == 0 || height == 0)
+		return;
+
+	unsigned int divisor = 1;
+	while (width > sw * divisor || height > sh * divisor)
+		divisor++;
+
+	const float w = (float)(width / divisor);
+	const float h = (float)(height / divisor);
+
+	// A texture of its own (the menu keeps this image too, made smaller for its cards), loaded at
+	// the exact fraction when the file is larger than the screen
+	MaxSizeInfo exact(w, h, false);
+	mTexture = TextureResource::get(path, false, false, true, false, false, divisor > 1 ? &exact : nullptr, "canica-exact");
 	if (mTexture == nullptr)
 		return;
-
-	const Vector2i size = mTexture->getSize();
-	if (size.x() <= 0 || size.y() <= 0)
-		return;
-
-	int divisor = 1;
-	while (size.x() > sw * divisor || size.y() > sh * divisor)
-		divisor++;
-	if (divisor > 1)
-		mTexture = TextureResource::get(path, false, true, true, false, false, nullptr);
-
-	const float w = (float)(size.x() / divisor);
-	const float h = (float)(size.y() / divisor);
 	mFramed = w <= room.x() && h <= room.y();
 	if (!mFramed)
 		centre = Vector2f(sw / 2.0f, sh / 2.0f);

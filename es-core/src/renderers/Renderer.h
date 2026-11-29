@@ -211,6 +211,9 @@ namespace Renderer
 	// (tests), drawAgain draws the same frame once more without the cache, and the two must match.
 	void         beginFrame        ();
 	bool         endFrame          (const std::function<void()>& drawAgain = nullptr);
+	// A splash drawn inside a kept frame is shown at once (the menu lets go of the screen for a game
+	// before that frame ends)
+	void         showNow           ();
 	// The next frame is drawn whatever it holds (the screen may have lost the one it showed)
 	void         invalidateFrame   ();
 	// RenderOnChangeVerify's second drawing of a frame: what a render does besides drawing (a video's start
