@@ -216,7 +216,9 @@ Splash::Splash(Window* window, const std::string image, bool fullScreenBackGroun
 			BindingManager::updateBindings(extra, bindable);
 	}
 
-	if (!fullScreenBackGround)
+	// Canica's launch screen keeps its fonts and images where the menu reloads them: they are shared
+	// with the menu, and the launch screen is closed before the menu lets go of the display
+	if (!fullScreenBackGround && !mExactImage)
 	{
 		auto removeReloadable = [](GuiComponent* p)
 		{
@@ -304,8 +306,6 @@ void Splash::placeExactImage(const std::string& path, const ThemeData::ThemeElem
 	mFrame[1] = y - pad;
 	mFrame[2] = w + pad * 2;
 	mFrame[3] = h + pad * 2;
-
-	ResourceManager::getInstance()->removeReloadable(mTexture);
 }
 
 Splash::~Splash()

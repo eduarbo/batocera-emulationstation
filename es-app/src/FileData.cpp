@@ -810,6 +810,8 @@ bool FileData::launchGame(Window* window, LaunchGameOptions options)
 			window->renderSplashScreen();
 			Renderer::showNow();
 		}
+		// Closed while its renderer is alive: what it drew stays on the display
+		window->closeSplashScreen();
 	}
 
 	if (FILE* busy = fopen(menuBusy, "w"))
