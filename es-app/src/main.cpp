@@ -48,6 +48,10 @@
 #include "watchers/WatchersManager.h"
 #include "HttpReq.h"
 #include "QuickResume.h"
+#include "CanicaTiming.h"
+#include "resources/ResourceManager.h"
+#include <thread>
+#include <system_error>
 #include "BindingManager.h"
 #include "FileData.h"
 
@@ -531,6 +535,7 @@ int main(int argc, char* argv[])
 
 	//start the logger
 	Log::init();	
+	canicaTiming("start: log ready");
 
 	LOG(LogInfo) << "EmulationStation - v" << PROGRAM_VERSION_STRING << ", built " << PROGRAM_BUILT_STRING;
 
@@ -548,6 +553,7 @@ int main(int argc, char* argv[])
 #endif
 
 	Scripting::fireEvent("start");
+	canicaTiming("start: start event done");
 
 #if KNULLI && !WIN32
 	// Canica: the save adapter's warm launcher loads configgen now, so even the first game skips it.
@@ -565,10 +571,19 @@ int main(int argc, char* argv[])
 	}
 #endif
 
+	// Canica: MAME's names load while the window and views are made (reading the games needs them,
+	// nothing before does). The resource manager they read through exists before the thread starts.
+	// Without a thread to spare they load here, as before.
+	ResourceManager::getInstance();
+	std::thread mameNames;
+	try { mameNames = std::thread([] { MameNames::init(); }); }
+	catch (const std::system_error&) { MameNames::init(); }
+
 	// metadata init
 	HttpReq::resetCookies();
 	Genres::init();
 	MetaDataList::initMetadata();
+	canicaTiming("start: metadata ready");
 
 	Window window;
 	SystemScreenSaver screensaver(&window);
@@ -577,11 +592,14 @@ int main(int argc, char* argv[])
 	VideoVlcComponent::init();
 
 	window.pushGui(ViewController::get());
+	canicaTiming("start: views and collections created");
 	if(!window.init(true, false))
 	{
 		LOG(LogError) << "Window failed to initialize!";
+		if (mameNames.joinable()) mameNames.join();
 		return 1;
 	}
+	canicaTiming("start: window ready");
 
 	PowerSaver::init();
 
@@ -599,8 +617,10 @@ int main(int argc, char* argv[])
 
 		window.renderSplashScreen(progressText);
 	}
+	canicaTiming("start: splash shown");
 
-	MameNames::init();
+	if (mameNames.joinable()) mameNames.join();
+	canicaTiming("start: mame names ready");
 
 
 	const char* errorMsg = NULL;
@@ -618,6 +638,7 @@ int main(int argc, char* argv[])
 		window.pushGui(new GuiMsgBox(&window, errorMsg, _("QUIT"), [] { Utils::Platform::quitES(); }));
 	}
 
+	canicaTiming("start: systems loaded");
 	SystemConf* systemConf = SystemConf::getInstance();
 
 #ifdef _ENABLE_KODI_
@@ -640,26 +661,32 @@ int main(int argc, char* argv[])
 		TextureData::PdfHandler = ApiSystem::getInstance();
 
 	ApiSystem::getInstance()->getIpAdress();
+	canicaTiming("start: address read");
 
 	// preload what we can right away instead of waiting for the user to select it
 	// this makes for no delays when accessing content, but a longer startup time
 	ViewController::get()->preload();
+	canicaTiming("start: views preloaded");
 
 	// Initialize input
 	InputConfig::AssignActionButtons();
 	InputManager::getInstance()->init();
 	SDL_StopTextInput();
+	canicaTiming("start: input ready");
 
 	NetworkThread* nthread = new NetworkThread(&window);
 	HttpServerThread httpServer(&window);
+	canicaTiming("start: web api started");
 
 	// tts
 	TextToSpeech::getInstance()->enable(Settings::getInstance()->getBool("TTS"), false);
 	
 	if (errorMsg == NULL)
 		ViewController::get()->goToStart(true);
+	canicaTiming("start: start view ready");
 
 	window.closeSplashScreen();
+	Window::sCanicaFirstFrame = true;     // the menu's first frame is marked too
 
 	// Create a flag in  temporary directory to signal READY state
 	ApiSystem::getInstance()->setReadyFlag();

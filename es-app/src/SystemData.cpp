@@ -1,4 +1,5 @@
 #include "SystemData.h"
+#include "CanicaTiming.h"
 
 #include "SystemConf.h"
 #include "utils/FileSystemUtil.h"
@@ -828,7 +829,9 @@ bool SystemData::loadConfig(Window* window)
 	}
 
 	pugi::xml_document doc;
+	canicaTiming("systems: reading es_systems.cfg");
 	pugi::xml_parse_result res = doc.load_file(WINSTRINGW(path).c_str());
+	canicaTiming("systems: es_systems.cfg read");
 
 	if (!res)
 	{
@@ -937,6 +940,7 @@ bool SystemData::loadConfig(Window* window)
 
 		delete[] systems;
 		delete pThreadPool;
+		canicaTiming("systems: games and collections read");
 
 		if (window != NULL)
 			window->renderSplashScreen(_("Collections"), systemCount == 0 ? 0 : currentSystem / systemCount);
@@ -951,6 +955,7 @@ bool SystemData::loadConfig(Window* window)
 
 	if (SystemData::sSystemVector.size() > 0)
 	{
+		canicaTiming("systems: grouping systems");
 		createGroupedSystems();
 
 		// Load features before creating collections
